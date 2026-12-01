@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de boleta de honorarios 2026: bruto a líquido</title>
+<meta name="description" content="Calcula tu boleta de honorarios en Chile: de monto bruto a líquido o al revés, con la retención vigente de cada año (15,25 % en 2026, 16 % en 2027 y 17 % en 2028).">
+<link rel="canonical" href="https://mis-recursos-web.pages.dev/calculadora-boleta-honorarios/">
+<style>
+:root{
+  --bg:#f2f5f8; --surface:#ffffff; --ink:#15233b; --muted:#56637a;
+  --line:#d3dbe6; --accent:#1b5fb0; --accent-ink:#ffffff; --soft:#e4edf8;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1522; --surface:#17202f; --ink:#e8eef8; --muted:#9aa9c0;
+    --line:#2b3850; --accent:#6aa8f0; --accent-ink:#0e1522; --soft:#1d2b42;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 18px 56px}
+h1,h2{font-family:"Iowan Old Style","Palatino Linotype",Georgia,serif;line-height:1.2;font-weight:700}
+h1{font-size:clamp(1.7rem,6vw,2.4rem);margin:0 0 8px}
+h2{font-size:1.4rem;margin:40px 0 10px}
+.lead{color:var(--muted);margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.modes label{display:block;text-align:center;padding:10px 8px;border:1px solid var(--line);
+  border-radius:8px;cursor:pointer;font-size:.95rem}
+.modes input{position:absolute;opacity:0;pointer-events:none}
+.modes input:checked + span{font-weight:700}
+.modes label:has(input:checked){background:var(--soft);border-color:var(--accent)}
+.modes label:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.field{margin-bottom:16px}
+.field > label{display:block;font-weight:600;margin-bottom:6px}
+input[type=text],select{width:100%;padding:12px;font:inherit;color:var(--ink);
+  background:var(--bg);border:1px solid var(--line);border-radius:8px}
+input[type=text]:focus,select:focus,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button{width:100%;padding:13px;font:inherit;font-weight:700;background:var(--accent);
+  color:var(--accent-ink);border:0;border-radius:8px;cursor:pointer}
+.error{color:#c0392b;min-height:1.4em;margin:8px 0 0;font-size:.95rem}
+@media (prefers-color-scheme: dark){.error{color:#ff8a7a}}
+.receipt{margin-top:20px;padding:18px;border:2px dashed var(--accent);border-radius:10px;
+  background:var(--soft)}
+.receipt[hidden]{display:none}
+.row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;
+  border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row.big{font-size:1.25rem;font-weight:700}
+.row span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+.note{font-size:.88rem;color:var(--muted);margin:14px 0 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+.scroll{overflow-x:auto}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+code{background:var(--soft);padding:2px 6px;border-radius:5px;font-size:.92em}
+details{border-bottom:1px solid var(--line);padding:12px 0}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0 0;color:var(--muted)}
+footer{margin-top:36px;font-size:.88rem;color:var(--muted)}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Calculadora de boleta de honorarios</h1>
+  <p class="lead">Pasa de monto bruto a líquido, o calcula cuánto emitir para recibir un monto exacto.</p>
+
+  <section class="card" aria-label="Calculadora">
+    <div class="modes" role="radiogroup" aria-label="Tipo de cálculo">
+      <label><input type="radio" name="modo" value="bruto" checked><span>Tengo el bruto</span></label>
+      <label><input type="radio" name="modo" value="liquido"><span>Quiero recibir un líquido</span></label>
+    </div>
+
+    <div class="field">
+      <label for="monto" id="lblMonto">Monto bruto de la boleta (CLP)</label>
+      <input type="text" id="monto" inputmode="numeric" autocomplete="off" placeholder="1.000.000">
+    </div>
+
+    <div class="field">
+      <label for="anio">Año de emisión de la boleta</label>
+      <select id="anio">
+        <option value="0.1525">2026: retención 15,25 %</option>
+        <option value="0.16">2027: retención 16 %</option>
+        <option value="0.17">2028: retención 17 %</option>
+      </select>
+    </div>
+
+    <button type="button" id="calc">Calcular</button>
+    <p class="error" id="err" role="alert"></p>
+
+    <div class="receipt" id="res" hidden aria-live="polite">
+      <div class="row"><span>Monto bruto</span><span id="rBruto"></span></div>
+      <div class="row"><span id="rTasaLbl">Retención</span><span id="rRet"></span></div>
+      <div class="row big"><span>Monto líquido</span><span id="rLiq"></span></div>
+    </div>
+    <p class="note">Es una estimación. Los valores finales los entrega el SII al emitir la boleta.</p>
+  </section>
+
+  <h2>Cómo se calcula la boleta de honorarios</h2>
+  <p>Cuando emites una boleta de honorarios, el pagador retiene un porcentaje del monto bruto y lo declara al SII. Lo que recibes es el monto líquido. La tasa de retención sube cada año según la ley: <strong>15,25 % en 2026, 16 % en 2027 y 17 % en 2028</strong>.</p>
+  <p>Fórmulas, con <code>t</code> como la tasa del año:</p>
+  <ul>
+    <li>Retención = bruto × t</li>
+    <li>Líquido = bruto − retención = bruto × (1 − t)</li>
+    <li>Bruto necesario = líquido ÷ (1 − t)</li>
+  </ul>
+
+  <h2>Ejemplo con números</h2>
+  <p>Si emites una boleta por <strong>$1.000.000</strong> en 2026, la retención es $152.500 (15,25 %) y recibes <strong>$847.500</strong>. Si necesitas recibir justo $1.000.000 líquidos, la boleta debe ser por $1.179.941.</p>
+
+  <h2>Retención por año sobre $1.000.000 brutos</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Año</th><th>Tasa</th><th>Retención</th><th>Líquido</th></tr></thead>
+      <tbody>
+        <tr><td>2026</td><td>15,25 %</td><td>$152.500</td><td>$847.500</td></tr>
+        <tr><td>2027</td><td>16 %</td><td>$160.000</td><td>$840.000</td></tr>
+        <tr><td>2028</td><td>17 %</td><td>$170.000</td><td>$830.000</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Preguntas frecuentes</h2>
+  <details><summary>¿Qué año cuenta, el de emisión o el de pago?</summary>
+    <p>La tasa depende del año en que se emite la boleta, no del año en que te pagan.</p></details>
+  <details><summary>¿Siempre me retienen?</summary>
+    <p>Si el pagador es una empresa o institución obligada a retener, sí. Si emites a una persona natural que no retiene, tú declaras el impuesto después en la operación renta.</p></details>
+  <details><summary>¿La retención es un gasto perdido?</summary>
+    <p>No. Es un pago provisional que se descuenta de tu impuesto anual. Si pagaste de más, puedes recibir devolución en abril.</p></details>
+  <details><summary>¿Por qué el bruto a veces difiere en un peso?</summary>
+    <p>Por el redondeo. El SII redondea la retención al peso, y por eso la calculadora ajusta el bruto para que el líquido no quede por debajo de lo que pediste.</p></details>
+
+  <footer>
+    <p>Última actualización: diciembre de 2026. Fuente de las tasas: <a href="https://www.sii.cl" rel="noopener">Servicio de Impuestos Internos (SII)</a> y ChileAtiende. Revisa siempre el simulador oficial del SII antes de emitir.</p>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){return document.getElementById(id)};
+  var fmt = new Intl.NumberFormat("es-CL");
+  var money = function(n){return "$" + fmt.format(n)};
+
+  function modo(){return document.querySelector('input[name="modo"]:checked').value}
+  function leer(){return parseInt(($("monto").value||"").replace(/\D/g,""),10)}
+
+  $("monto").addEventListener("input", function(){
+    var n = leer();
+    this.value = isNaN(n) ? "" : fmt.format(n);
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="modo"]'), function(r){
+    r.addEventListener("change", function(){
+      $("lblMonto").textContent = modo()==="bruto"
+        ? "Monto bruto de la boleta (CLP)"
+        : "Monto líquido que quieres recibir (CLP)";
+      $("res").hidden = true; $("err").textContent = "";
+    });
+  });
+
+  function calcular(){
+    var n = leer(), t = parseFloat($("anio").value);
+    $("err").textContent = "";
+    if(isNaN(n) || n <= 0){
+      $("res").hidden = true;
+      $("err").textContent = "Escribe un monto mayor a cero.";
+      return;
+    }
+    var bruto, ret, liq;
+    if(modo()==="bruto"){
+      bruto = n; ret = Math.round(bruto*t); liq = bruto - ret;
+    } else {
+      bruto = Math.round(n/(1-t));
+      while(bruto - Math.round(bruto*t) < n) bruto++;
+      while(bruto > 1 && (bruto-1) - Math.round((bruto-1)*t) >= n) bruto--;
+      ret = Math.round(bruto*t); liq = bruto - ret;
+    }
+    $("rBruto").textContent = money(bruto);
+    $("rRet").textContent = "− " + money(ret);
+    $("rLiq").textContent = money(liq);
+    $("rTasaLbl").textContent = "Retención (" + (t*100).toLocaleString("es-CL") + " %)";
+    $("res").hidden = false;
+  }
+
+  $("calc").addEventListener("click", calcular);
+  $("monto").addEventListener("keydown", function(e){ if(e.key==="Enter") calcular(); });
+  $("anio").addEventListener("change", function(){ if(!$("res").hidden) calcular(); });
+})();
+</script>
+</body>
+</html>
+: Servicio de Impuestos Internos (SII) y ChileAtiende. Revisa siempre el simulador oficial del SII antes de emitir.
